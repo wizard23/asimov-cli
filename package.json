@@ -1,0 +1,13 @@
+{
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "pack": "npm run build && node dist/cli-pack.js . > bundle.txt",
+    "unpack": "npm run build && node dist/cli-unpack.js bundle.txt ./out --overwrite"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "vitest": "^2.0.0"
+  }
+}
