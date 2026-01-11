@@ -164,8 +164,8 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
 
   // Header: read until first FILE:
   const headerFields: Record<string, string> = {};
-  while (i < lines.length && !lines[i].startsWith("FILE:")) {
-    const line = lines[i].trimEnd();
+  while (i < lines.length && !lines[i]!.startsWith("FILE:")) {
+    const line = lines[i]!.trimEnd();
     i++;
 
     if (line === "") continue;
@@ -175,7 +175,7 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
       issues.push({ kind: "error", message: `Invalid header line: ${line}`, at: { line: i } });
       continue;
     }
-    const key = m[1];
+    const key = m[1]!;
     const val = m[2] ?? "";
     headerFields[key] = val;
   }
@@ -207,7 +207,7 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
   let hasEndBundle = false;
 
   while (i < lines.length) {
-    const line = lines[i].trimEnd();
+    const line = lines[i]!.trimEnd();
 
     if (line === END_BUNDLE) {
       hasEndBundle = true;
@@ -249,7 +249,7 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
 
     const meta: Record<string, string> = {};
     while (i < lines.length) {
-      const l = lines[i].trimEnd();
+      const l = lines[i]!.trimEnd();
       if (l === BEGIN_MARK) break;
       if (l === "") {
         // allow blank meta lines (but not recommended)
@@ -262,11 +262,11 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
         i++;
         continue;
       }
-      meta[m[1]] = m[2] ?? "";
+      meta[m[1]!] = m[2] ?? "";
       i++;
     }
 
-    if (i >= lines.length || lines[i].trimEnd() !== BEGIN_MARK) {
+    if (i >= lines.length || lines[i]!.trimEnd() !== BEGIN_MARK) {
       issues.push({ kind: "error", message: `Missing ${BEGIN_MARK} for file ${filePath}`, at: { line: i + 1, file: filePath } });
       break;
     }
@@ -274,8 +274,8 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
 
     // Read content until END_MARK (verbatim, including blank lines)
     const contentLines: string[] = [];
-    while (i < lines.length && lines[i].trimEnd() !== END_MARK) {
-      contentLines.push(lines[i]); // already LF-normalized
+    while (i < lines.length && lines[i]!.trimEnd() !== END_MARK) {
+      contentLines.push(lines[i]!); // already LF-normalized
       i++;
     }
     if (i >= lines.length) {
@@ -285,7 +285,7 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
     i++; // consume END_MARK
 
     // Next must be END-FILE
-    if (i >= lines.length || lines[i].trimEnd() !== END_FILE) {
+    if (i >= lines.length || lines[i]!.trimEnd() !== END_FILE) {
       issues.push({ kind: "error", message: `Missing ${END_FILE} after ${filePath}`, at: { line: i + 1, file: filePath } });
       // attempt to continue
     } else {
@@ -318,11 +318,11 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
 
     const entry: FileEntry = {
       filePath,
-      type: meta["TYPE"],
-      mode,
-      sha256,
-      enc,
       content,
+      ...(meta["TYPE"] !== undefined && { type: meta["TYPE"] }),
+      ...(mode !== undefined && { mode }),
+      ...(sha256 !== undefined && { sha256 }),
+      ...(enc !== undefined && { enc }),
     };
     files.push(entry);
   }
@@ -342,8 +342,8 @@ export function parseBundle(bundleText: string, opts: ParseOptions = {}): Bundle
       encoding,
       newline: newline === "crlf" ? "crlf" : "lf",
       root,
-      intent,
       extra,
+      ...(intent !== undefined && { intent }),
     },
     files,
     hasEndBundle,
