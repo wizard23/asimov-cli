@@ -11,3 +11,6 @@ node_modules
 # location for session transcripts that are being recorded to keep git status clean
 docs/transcripts-buffer
 docs/alien
+
+# don't version bundles ;)
+bundles
