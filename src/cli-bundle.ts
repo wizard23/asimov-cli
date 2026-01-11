@@ -8,7 +8,7 @@
 import { packFsToBundle } from "./bundleSpec.js";
 
 function usage(): never {
-  console.error("Usage: cli-pack <rootDir>");
+  console.error("Usage: cli-bundle <rootDir>");
   process.exit(2);
 }
 

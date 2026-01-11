@@ -9,7 +9,7 @@ import * as fs from "node:fs/promises";
 import { parseBundle, unpackBundleToFs } from "./bundleSpec.js";
 
 function usage(): never {
-  console.error("Usage: cli-unpack <bundleFile> <outDir> [--overwrite]");
+  console.error("Usage: cli-unbundle <bundleFile> <outDir> [--overwrite]");
   process.exit(2);
 }
 

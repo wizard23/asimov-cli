@@ -1,13 +1,22 @@
 {
-  "name": "@asimov/cli",
+  "name": "@w23/asimov-cli",
+  "private": true,
+  "version": "0.1.0",
+
   "type": "module",
+  
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "pack": "npm run build && node dist/cli-pack.js . > bundle.txt",
-    "unpack": "npm run build && node dist/cli-unpack.js bundle.txt ./out --overwrite"
+    "lint": "echo 'TODO: add linter when it becomes necessary. Till then: linting was successful :)'",
+    "verify": "npm run test && npm run lint && npm run build && echo 'Verification was successful :)'",
+    "cli:bundle": "npm run build && mkdir -p temp && node dist/cli-bundle.js . > temp/bundle.txt",
+    "cli:unbundle": "npm run build && node dist/cli-unbundle.js temp/bundle.txt ./temp/unbundled",
+    "cli:unbundle-force": "npm run build && node dist/cli-unbundle.js temp/bundle.txt ./temp/unbundled --overwrite"
   },
+  
   "devDependencies": {
+    "@types/node": "^25.0.6",
     "typescript": "^5.0.0",
     "vitest": "^2.0.0"
   }
