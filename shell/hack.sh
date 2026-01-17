@@ -11,5 +11,11 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
 fi
 
 
-. ./shell/completions/npm.sh 
-. ~/hack.sh 
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+echo "running in: $(pwd)"
+echo "script dir: ${script_dir}"
+
+
+. "$script_dir/completions/npm.sh"
+. ~/hack.sh
