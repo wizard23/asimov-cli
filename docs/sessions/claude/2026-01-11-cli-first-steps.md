@@ -22,6 +22,20 @@ In the future when you change something please always use this method for findin
 Atm the app fails in CI. Please fix the errors.
 
 
+How can we make this into a real cli package?
+
+## Docker based private package server :)
+private package server in a docker container
+
+what do we need in package.json ?
+* pack ? publish ?
+
+## Consumers should be able to
+npm i -D @w23/asimov-cli
+npx asimov-cli-bundle ...
+npx asimov-cli-unbundle
+
+
 
 ######## UNUSED
 

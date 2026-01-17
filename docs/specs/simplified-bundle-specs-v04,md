@@ -1,0 +1,200 @@
+# Multi-File Bundle Spec v1 (AI-Friendly Profile)
+
+This document is a **tightened, AI-optimized profile** of the original **Multi-File Bundle Spec v1**.
+
+It preserves the original v1 grammar and markers (notably `BUNDLE-SPEC: 1`), while adding only the clarifications needed to make AI-generated bundles **frictionless and consistently valid**.
+
+Source compatibility: This profile is intended to remain compatible with the original v1 spec. fileciteturn0file0
+
+---
+
+## Goals
+
+* **Deterministic**: unambiguous boundaries, no guessing
+* **Copy/paste friendly**
+* **Tool-friendly**: easy to parse with a small script
+* **AI-friendly**: minimal ambiguity around whitespace/newlines/hashing
+
+---
+
+## 1. Bundle-Level Requirements
+
+### 1.1 Encoding and newlines
+
+* The bundle text is **UTF-8**.
+* The bundle uses **LF (`
+  `) newlines**.
+* Parsers **must not trim** or normalize whitespace in file content.
+
+> Note: The original spec allows `NEWLINE: lf` or `crlf`. This AI-friendly profile **recommends emitting `NEWLINE: lf`** and using LF in the bundle itself.
+
+### 1.2 Paths
+
+For each `FILE:` entry, the path must:
+
+* be **relative**
+* use `/` as separator
+* **not** start with `/`
+* **not** contain `..`
+
+---
+
+## 2. Header (Required)
+
+At the very top of the bundle:
+
+```
+BUNDLE-SPEC: 1
+ENCODING: utf-8
+NEWLINE: lf
+ROOT: .
+```
+
+Rules:
+
+* `BUNDLE-SPEC` **must** be `1`
+* `ENCODING` is informational (recommend `utf-8`)
+* `NEWLINE` is informational (recommend `lf` for AI output)
+* `ROOT` is informational (recommend `.`)
+
+Optional (recommended for AI handoff):
+
+```
+INTENT: Create these files exactly as specified; do not modify content unless instructed.
+```
+
+After the header, include **one blank line**.
+
+---
+
+## 3. File Entries (Required Structure)
+
+Each file entry starts with `FILE:` and ends with `END-FILE`.
+
+```
+FILE: path/relative/to/root.ext
+TYPE: text/plain; charset=utf-8
+MODE: 0644
+SHA256: <optional>
+---BEGIN---
+<file content exactly as-is>
+---END---
+END-FILE
+```
+
+### 3.1 Minimal form (allowed)
+
+For compact bundles, metadata may be omitted:
+
+```
+FILE: src/main.ts
+---BEGIN---
+console.log("hi");
+---END---
+END-FILE
+```
+
+Defaults:
+
+* `TYPE`: `text/plain; charset=utf-8`
+* `MODE`: `0644`
+
+### 3.2 Content is verbatim (critical)
+
+* Content between `---BEGIN---` and `---END---` is **verbatim**.
+* Parsers **must not** trim or normalize whitespace.
+* Empty files are allowed (`---BEGIN---` immediately followed by `---END---`).
+
+### 3.3 SHA256 semantics (clarification)
+
+The original v1 spec says `SHA256` is optional “for integrity checking”. This profile clarifies **what exactly is hashed** when `SHA256` is present:
+
+**Normative hashing rule (when `SHA256:` is provided):**
+
+* Compute SHA-256 over the **exact bytes of the file content region** — i.e., the bytes between the newline after `---BEGIN---` and the newline before `---END---`.
+* Do **not** include:
+
+  * the `---BEGIN---` line
+  * the `---END---` line
+  * the `END-FILE` line
+  * any metadata lines (`FILE:`, `TYPE:`, `MODE:`, `ENC:`)
+* Do **not** trim or normalize content before hashing.
+* If the file content ends with a trailing newline, that newline **is part of the content** and **must** be included in the hash.
+
+**AI emission recommendation:**
+
+* If you emit `SHA256`, compute it over **exactly the bytes you output** in the content region.
+* Avoid post-processing (auto-trim, removing trailing newline) after computing the hash.
+
+---
+
+## 4. Binary File Entries (Optional)
+
+Binary assets may be embedded using base64.
+
+```
+FILE: assets/logo.png
+TYPE: image/png
+MODE: 0644
+ENC: base64
+SHA256: <optional>
+---BEGIN---
+<base64 data>
+---END---
+END-FILE
+```
+
+Rules:
+
+* If `ENC: base64` is present, content must be base64.
+* If `ENC` is absent, content is treated as plain text.
+* If `SHA256` is present, it is the SHA-256 of the **decoded bytes** OR the **encoded text**?
+
+**Compatibility note:** the original v1 spec does not define SHA256 semantics for base64 blocks. To keep v1 compatibility, this profile recommends:
+
+* If `ENC: base64` is present and you include `SHA256`, compute it over the **decoded bytes**.
+* Tools should document which interpretation they use.
+
+(If you want this fully normative, we should define it as a v2 extension.)
+
+---
+
+## 5. Footer (Recommended)
+
+```
+END-BUNDLE
+```
+
+The original v1 spec allows stopping at end-of-file; this profile recommends always emitting `END-BUNDLE` for reliable validation.
+
+---
+
+## 6. Parsing Algorithm (Normative)
+
+A conforming parser must:
+
+1. Read header lines until the first `FILE:`.
+2. For each file entry:
+
+   * parse metadata lines until `---BEGIN---`
+   * read content verbatim until `---END---`
+   * require the next line to be `END-FILE`
+   * if `SHA256` is present: compute SHA-256 according to §3.3 and reject on mismatch
+3. Stop at `END-BUNDLE` or end-of-file.
+
+Validation requirements:
+
+* Reject absolute paths
+* Reject paths containing `..`
+* Require all markers to appear on their own line
+
+---
+
+## 7. AI “Safe Emission” Checklist
+
+When generating bundles:
+
+* Use **LF** newlines
+* Prefer including `END-BUNDLE`
+* If using `SHA256`, hash **exactly** what you output between markers
+* Avoid trimming or reformatting content after hashing

@@ -1,0 +1,198 @@
+AI Bundle Spec v1
+Goal
+
+A minimal, deterministic text format that an AI can emit once and a tool can parse to recreate files byte-for-byte.
+
+This spec is optimized for:
+
+No guessing
+
+No implicit trimming
+
+Exact hashing
+
+Simple parsing
+
+LF newlines everywhere
+
+1) Global requirements
+1.1 Encoding and newlines
+
+The bundle file itself is UTF-8.
+
+The bundle uses LF (\n) newlines only.
+
+File contents are treated as raw text bytes exactly as written between markers.
+
+Parsers must not trim, normalize, or “fix” whitespace anywhere.
+
+1.2 Paths
+
+Each file path:
+
+is relative
+
+uses /
+
+does not start with /
+
+does not contain ..
+
+2) Bundle structure
+
+A bundle is:
+
+A required header
+
+Zero or more file blocks
+
+A required footer
+
+2.1 Header (required)
+
+The header must be exactly:
+
+AI-BUNDLE: 1
+ROOT: .
+
+
+AI-BUNDLE must be 1
+
+ROOT is informational; parsers may ignore it
+
+After the header, there must be one blank line.
+
+3) File blocks (required format)
+
+Each file block has this exact structure:
+
+FILE: path/relative.ext
+SHA256: <hex>
+MODE: 0644
+---BEGIN---
+<content bytes exactly as-is>
+---END---
+END-FILE
+
+3.1 Required fields
+
+FILE: path (see path rules above)
+
+SHA256: lowercase hex SHA-256 of content bytes
+
+MODE: unix mode as 4-digit octal (recommend 0644)
+
+3.2 Content rules (critical)
+
+Everything between ---BEGIN---\n and \n---END--- is the file content.
+
+Content is verbatim, including:
+
+leading/trailing spaces
+
+blank lines
+
+final newline (if present)
+
+The ---BEGIN--- and ---END--- markers must be on their own lines.
+
+3.3 Hashing rule (normative)
+
+SHA256 is computed over the exact UTF-8 bytes of the content region, and only that region.
+
+In other words:
+
+The bytes hashed are exactly what a parser writes to disk as the file body.
+
+Do not include ---BEGIN---, ---END---, or any surrounding newlines in the hash.
+
+The hash is over the content bytes, not “lines”, not “trimmed text”.
+
+Important newline note:
+If the content includes a trailing newline, that newline is part of the content bytes and must be included in SHA256.
+
+3.4 Empty file
+
+An empty file is represented as:
+
+---BEGIN---
+---END---
+
+
+Hash is SHA256 of empty bytes.
+
+4) Footer (required)
+
+The bundle must end with:
+
+END-BUNDLE
+
+
+Followed by a final LF newline.
+
+5) Parsing algorithm (normative)
+
+A conforming parser must:
+
+Read header lines:
+
+require AI-BUNDLE: 1
+
+read ROOT: ...
+
+require a blank line after header
+
+For each file block:
+
+read FILE: ...
+
+read SHA256: ...
+
+read MODE: ...
+
+require ---BEGIN---
+
+read content verbatim until a line that is exactly ---END---
+
+require next line to be exactly END-FILE
+
+compute SHA256 over captured content bytes and require it matches
+
+Stop when encountering END-BUNDLE
+
+Validation requirements:
+
+reject invalid paths
+
+reject missing markers
+
+reject SHA mismatches
+
+6) AI emission rules (normative)
+
+To create bundles that validate reliably, an AI must:
+
+Use LF newlines in the output.
+
+Emit file contents verbatim.
+
+Compute SHA256 over exact content bytes that appear between markers.
+
+Never “pretty print”, trim, or normalize file contents after hashing.
+
+7) Minimal example
+AI-BUNDLE: 1
+ROOT: .
+
+FILE: hello.txt
+SHA256: 03ba204e50d126e4674c005e04d82e84c21366780af1f43bd54a37816b6ab340
+MODE: 0644
+---BEGIN---
+hello
+---END---
+END-FILE
+
+END-BUNDLE
+
+
+(Here hello\n is the file content — note the newline is included.)

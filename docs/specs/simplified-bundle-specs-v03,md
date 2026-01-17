@@ -1,0 +1,193 @@
+# AI Bundle Spec v1
+
+## Purpose
+
+This specification defines a **minimal, deterministic bundle format** specifically optimized for **AI-generated output**.
+
+The primary goals are:
+
+* **Frictionless generation by AIs** (no ambiguous trimming or formatting rules)
+* **Byte-for-byte reproducibility**
+* **Simple, robust parsing**
+* **Unambiguous hashing semantics**
+
+Anything not strictly required to achieve these goals is intentionally omitted.
+
+---
+
+## 1. Global Requirements (Normative)
+
+### 1.1 Encoding and Newlines
+
+* The bundle file **must be UTF‑8 encoded**.
+* The bundle **must use LF (`\n`) newlines only**.
+* Parsers **must not normalize**, trim, or rewrite whitespace.
+
+### 1.2 Paths
+
+Each file path:
+
+* is **relative**
+* uses `/` as separator
+* **must not** start with `/`
+* **must not** contain `..`
+
+---
+
+## 2. Bundle Structure (Normative)
+
+A bundle consists of:
+
+1. A required header
+2. Zero or more file blocks
+3. A required footer
+
+---
+
+## 3. Header (Required)
+
+The header **must be exactly**:
+
+```
+AI-BUNDLE: 1
+ROOT: .
+```
+
+Rules:
+
+* `AI-BUNDLE` identifies the bundle format and version
+* `ROOT` is informational only
+* After the header, there **must be exactly one blank line**
+
+No additional header fields are allowed in v1.
+
+---
+
+## 4. File Blocks (Normative)
+
+Each file block has the following structure:
+
+```
+FILE: path/relative.ext
+SHA256: <lowercase hex>
+MODE: 0644
+---BEGIN---
+<content bytes exactly as-is>
+---END---
+END-FILE
+```
+
+### 4.1 Required Fields
+
+* `FILE:` relative file path
+* `SHA256:` lowercase hexadecimal SHA‑256 digest
+* `MODE:` 4‑digit octal Unix mode (recommended `0644`)
+
+---
+
+### 4.2 Content Rules (Critical)
+
+* Everything between `---BEGIN---\n` and `\n---END---` is the file content
+* Content is **verbatim**, including:
+
+  * leading spaces
+  * trailing spaces
+  * blank lines
+  * a final newline (if present)
+* Marker lines must appear **on their own line**
+
+---
+
+### 4.3 Hashing Rule (Normative)
+
+The `SHA256` value **must be computed over the exact UTF‑8 bytes of the content region only**.
+
+Explicitly:
+
+* Do **not** include `---BEGIN---`, `---END---`, or surrounding newlines
+* Do **not** trim or normalize content before hashing
+* If the content ends with a newline, that newline **is part of the hash**
+
+The bytes hashed must be **identical** to the bytes written to disk.
+
+---
+
+### 4.4 Empty Files
+
+An empty file is represented as:
+
+```
+---BEGIN---
+---END---
+```
+
+The SHA256 must be the hash of empty bytes.
+
+---
+
+## 5. Footer (Required)
+
+The bundle **must end with**:
+
+```
+END-BUNDLE
+```
+
+Followed by a final LF newline.
+
+---
+
+## 6. Parsing Algorithm (Normative)
+
+A conforming parser must:
+
+1. Read the header
+
+   * require `AI-BUNDLE: 1`
+   * require `ROOT: ...`
+   * require exactly one blank line
+2. For each file block:
+
+   * read `FILE:`
+   * read `SHA256:`
+   * read `MODE:`
+   * require `---BEGIN---`
+   * read content verbatim until a line exactly equal to `---END---`
+   * require the next line to be `END-FILE`
+   * compute SHA256 over captured content bytes
+   * reject on mismatch
+3. Stop at `END-BUNDLE`
+
+Validation failures **must abort parsing**.
+
+---
+
+## 7. AI Emission Rules (Normative)
+
+To produce valid bundles, an AI must:
+
+* Emit LF newlines only
+* Emit file contents exactly once
+* Compute SHA256 over **the exact bytes emitted** between markers
+* Never modify content after hashing
+
+---
+
+## 8. Minimal Example
+
+```
+AI-BUNDLE: 1
+ROOT: .
+
+FILE: hello.txt
+SHA256: 03ba204e50d126e4674c005e04d82e84c21366780af1f43bd54a37816b6ab340
+MODE: 0644
+---BEGIN---
+hello
+---END---
+END-FILE
+
+END-BUNDLE
+```
+
+Note: the file content is `hello\n`; the newline is part of the hash.

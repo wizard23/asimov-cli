@@ -1,3 +1,7 @@
+#!/usr/bin/env node
+
+// created with: https://chatgpt.com/c/69638e74-8cf8-832f-a500-b8e989869160
+
 /* src/cli-unpack.ts
  * CLI: bundle -> filesystem
  *

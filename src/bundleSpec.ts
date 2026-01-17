@@ -1,3 +1,5 @@
+// created with: https://chatgpt.com/c/69638e74-8cf8-832f-a500-b8e989869160
+
 /* src/bundleSpec.ts
  * Multi-File Bundle Spec v1 reference implementation
  * - parse/validate bundles

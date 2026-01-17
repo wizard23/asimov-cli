@@ -4,15 +4,24 @@
   "version": "0.1.0",
 
   "type": "module",
+
+  "bin": {
+    "asimov-bundle": "./dist/cli-bundle.js",
+    "asimov-unbundle": "./dist/cli-unbundle.js"
+  },
+
+  "files": ["dist"],
   
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist temp",
+    "prepublishOnly": "npm run verify",
     "test": "vitest run",
-    "lint": "echo 'TODO: add linter when it becomes necessary. Till then: linting was successful :)'",
-    "verify": "npm run test && npm run lint && npm run build && echo 'Verification was successful :)'",
-    "cli:bundle": "npm run build && mkdir -p temp && node dist/cli-bundle.js . > temp/bundle.txt",
-    "cli:unbundle": "npm run build && node dist/cli-unbundle.js temp/bundle.txt ./temp/unbundled",
-    "cli:unbundle-force": "npm run build && node dist/cli-unbundle.js temp/bundle.txt ./temp/unbundled --overwrite"
+    "lint": "echo 'TODO: Add linter when it becomes necessary. Until then: Linting was successful :)'",
+    "verify": "npm run build && npm run test && npm run lint && echo 'Verification was successful :)'",
+    "cli:bundle": "npm run build && mkdir -p ./temp && node dist/cli-bundle.js . > ./temp/bundle.txt",
+    "cli:unbundle": "npm run build && mkdir -p ./temp/unbundled && node dist/cli-unbundle.js ./temp/bundle.txt ./temp/unbundled",
+    "cli:unbundle-force": "npm run build && mkdir -p ./temp/unbundled && node dist/cli-unbundle.js ./temp/bundle.txt ./temp/unbundled --overwrite"
   },
   
   "devDependencies": {
