@@ -17,5 +17,6 @@ echo "running in: $(pwd)"
 echo "script dir: ${script_dir}"
 
 
+. "$script_dir/aliases/git-aliases.sh"
 . "$script_dir/completions/npm.sh"
 . ~/hack.sh
